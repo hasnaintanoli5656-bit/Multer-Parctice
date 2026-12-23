@@ -1,5 +1,6 @@
 import cloudinary from "../config/cloudnary.js";
 import User from "../model/userModel.js";
+import fs from "fs/promises";
 
 const singleImgController = async (req, res) => {
   try {
@@ -26,6 +27,7 @@ const singleImgController = async (req, res) => {
       profilePic: cloudResponse.secure_url,
     });
     await user.save();
+    fs.unlink(file.path);
     res.status(200).json({
       status: "True",
       message: "File uploaded Successfully!",
@@ -61,19 +63,20 @@ const multipleImgController = async (req, res) => {
         });
       }),
     );
-    const imageUrls = cloudResponses.map(
-      (response) => response.secure_url,
-    );
+    const imageUrls = cloudResponses.map((response) => response.secure_url);
     const user = new User({
       email: email,
       password: password,
       miltipleProfilePic: imageUrls,
     });
     await user.save();
+    const fileDelete = await Promise.all(
+        files.map((file) => fs.unlink(file.path)) 
+    )   
     res.status(200).json({
       status: "True",
       message: "Multiple File uploaded Successfully!",
-      user : imageUrls
+      user: imageUrls,
     });
   } catch (error) {
     res.status(500).json({
